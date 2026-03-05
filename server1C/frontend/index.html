@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой магазин</title>
+    <!-- Подключаем внешний CSS файл -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Шапка -->
+        <div class="header">
+            <h1>Мой магазин</h1>
+            <button class="add-btn" onclick="openModal()">+ Добавить товар</button>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters">
+            <h3>Категории</h3>
+            <div class="type-buttons" id="typeFilters">
+                <button class="type-btn active" onclick="filterByType('')">Все товары</button>
+            </div>
+        </div>
+
+        <!-- Контент -->
+        <div id="content"></div>
+    </div>
+
+    <!-- Модальное окно -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <h2>Добавить товар</h2>
+            
+            <div id="formError" class="error" style="display: none;"></div>
+            
+            <form id="productForm" onsubmit="submitForm(event)">
+                <div class="form-group">
+                    <label>Тип товара *</label>
+                    
+                    <!-- Вкладки выбора/ввода -->
+                    <div class="type-tabs">
+                        <button type="button" class="type-tab active" onclick="switchTypeMode('select')" id="selectTab">Выбрать из списка</button>
+                        <button type="button" class="type-tab" onclick="switchTypeMode('input')" id="inputTab">Ввести новый</button>
+                    </div>
+
+                    <!-- Режим выбора из списка -->
+                    <div id="selectMode">
+                        <select id="productTypeSelect" class="form-control">
+                            <option value="">Выберите тип</option>
+                        </select>
+                    </div>
+
+                    <!-- Режим ручного ввода -->
+                    <div id="inputMode" style="display: none;">
+                        <input type="text" id="productTypeInput" class="form-control" placeholder="Введите новый тип товара">
+                    </div>
+
+                    <!-- Скрытое поле для хранения значения -->
+                    <input type="hidden" id="productType" value="">
+                </div>
+
+                <div class="form-group">
+                    <label>Название *</label>
+                    <input type="text" id="productName" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Оптовая цена *</label>
+                    <input type="number" step="0.01" min="0" id="priceDiller" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Розничная цена *</label>
+                    <input type="number" step="0.01" min="0" id="priceRetail" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Количество *</label>
+                    <input type="number" min="0" id="quantity" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Фото *</label>
+                    <input type="file" id="productPhoto" accept="image/*" required>
+                    <div id="photoPreview" style="margin-top: 10px;"></div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit">Создать</button>
+                    <button type="button" onclick="closeModal()">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Подключаем внешний JS файл -->
+    <script src="script.js"></script>
+</body>
+</html>

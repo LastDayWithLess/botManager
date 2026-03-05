@@ -1,0 +1,106 @@
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgres_container
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_SSL_MODE=${POSTGRES_SSL_MODE}
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", 
+           "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} && 
+            psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} -c 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  migration:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.migration
+    container_name: migration_container
+    volumes:
+      - ./server/migrations:/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app_network
+    command: sh -c "goose postgres 'host=${POSTGRES_HOST} port=${POSTGRES_PORT} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DB} sslmode=${POSTGRES_SSL_MODE}' up"
+    restart: "no"
+
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.app
+    container_name: backend_container
+    environment:
+      DB_HOST: ${POSTGRES_HOST}
+      DB_PORT: ${POSTGRES_PORT}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DB_SSLMODE: ${POSTGRES_SSL_MODE}
+    volumes:
+      - static_data:/app/static
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  frontend:
+    container_name: frontend
+    build:
+      context: ./
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - app_network
+    depends_on:
+      - backend
+    volumes:
+      - static_data:/usr/share/nginx/html/static:ro
+
+  cloudpub:
+    image: cloudpub/cloudpub:latest
+    restart: unless-stopped
+    environment:
+      - TOKEN=${CLOUDPUB_TOKEN}
+      - HTTP=frontend:80 
+    command: run
+    networks:
+      - app_network
+    depends_on:
+      - frontend
+    volumes:
+      - cloudpub-config:/home/cloudpub
+
+networks:
+  app_network:
+    driver: bridge
+
+
+volumes:
+  pgdata:
+    name: postgres_data
+  static_data: 
+    name: static_files
+  cloudpub-config:
